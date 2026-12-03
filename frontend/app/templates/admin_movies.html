@@ -1,0 +1,29 @@
+{% extends 'base.html' %}{% block title %}Movies · Admin{% endblock %}{% block content %}
+<h1>Movies</h1>
+<form method="get" class="row"><input name="q" value="{{ q }}" placeholder="Search by title" aria-label="Search"><button class="ghost">Search</button></form>
+<h2>Add a movie</h2>
+<form method="post" action="{{ url_for('admin.add_movie') }}" class="panel">
+  <label for="t">Title</label><input id="t" name="title" required maxlength="255">
+  <label>Genres (pick at least one)</label>
+  <div class="checks">{% for g in genres %}<label><input type="checkbox" name="genres" value="{{ g.genre_id }}">{{ g.genre_name }}</label>{% endfor %}</div>
+  <p><button>Add movie</button></p>
+</form>
+<h2>{{ total }} movies</h2>
+<table><tr><th>Title</th><th>Genres</th><th>Avg</th><th>Actions</th></tr>
+{% for m in items %}<tr>
+  <td>{{ m.title }}</td><td>{{ m.genres }}</td><td>{{ m.avg_score or '—' }}</td>
+  <td>
+    <details><summary>Edit</summary>
+      <form method="post" action="{{ url_for('admin.update_movie', mid=m.movie_id) }}">
+        <input name="title" value="{{ m.title }}" required maxlength="255">
+        <div class="checks">{% for g in genres %}<label><input type="checkbox" name="genres" value="{{ g.genre_id }}" {% if g.genre_name in m.genres.split(', ') %}checked{% endif %}>{{ g.genre_name }}</label>{% endfor %}</div>
+        <p><button>Save changes</button></p>
+      </form></details>
+    <form method="post" action="{{ url_for('admin.delete_movie', mid=m.movie_id) }}" onsubmit="return confirm('Delete this movie and all its ratings and history?')"><button class="danger">Delete</button></form>
+  </td></tr>{% endfor %}</table>
+<div class="pager">
+  {% if page > 1 %}<a class="btn ghost" href="{{ url_for('admin.movies', page=page-1, q=q) }}">Previous</a>{% endif %}
+  {% if pages > 1 %}<span>Page {{ page }} of {{ pages }}</span>{% endif %}
+  {% if page < pages %}<a class="btn ghost" href="{{ url_for('admin.movies', page=page+1, q=q) }}">Next</a>{% endif %}
+</div>
+{% endblock %}

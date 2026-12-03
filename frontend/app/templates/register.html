@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block title %}Sign up · Cinelog{% endblock %}{% block content %}
+<div class="panel narrow">
+  <h1>Create an account</h1>
+  <form method="post">
+    <label for="u">Username</label><input id="u" name="username" required maxlength="50">
+    <label for="e">Email</label><input id="e" name="email" type="email" required>
+    <label for="p">Password (6+ characters)</label><input id="p" name="password" type="password" required minlength="6">
+    <label for="s">Plan</label>
+    <select id="s" name="subscription_id" required>
+      {% for s in subscriptions %}<option value="{{ s.subscription_id }}">{{ s.plan_name }} · ${{ s.monthly_price }}/month</option>{% endfor %}
+    </select>
+    <p><button>Create account</button></p>
+  </form>
+  <p>Have an account? <a href="{{ url_for('auth.login') }}">Log in</a>.</p>
+</div>
+{% endblock %}

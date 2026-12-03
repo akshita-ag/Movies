@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% block title %}History · Cinelog{% endblock %}{% block content %}
+<h1>Your history</h1>
+<h2>Watched</h2>
+{% if history %}
+<table><tr><th>Movie</th><th>Last watched</th><th>Completion</th><th>Times</th><th></th></tr>
+{% for h in history %}<tr>
+  <td><a href="{{ url_for('user.movie', mid=h.movie_id) }}">{{ h.title }}</a></td><td>{{ h.watch_date }}</td>
+  <td>{{ h.completion_percent }}%</td><td>{{ h.watch_count }}</td>
+  <td><form method="post" action="{{ url_for('user.delete_watch', mid=h.movie_id) }}"><button class="danger">Remove</button></form></td>
+</tr>{% endfor %}</table>
+{% else %}<div class="empty">Nothing watched yet. Open a movie and log a watch.</div>{% endif %}
+<h2>Rated</h2>
+{% if ratings %}
+<table><tr><th>Movie</th><th>Your rating</th><th>Rated on</th><th></th></tr>
+{% for r in ratings %}<tr>
+  <td><a href="{{ url_for('user.movie', mid=r.movie_id) }}">{{ r.title }}</a></td><td class="stars">{{ r.score }}</td><td>{{ r.rating_date }}</td>
+  <td><form method="post" action="{{ url_for('user.delete_rating', mid=r.movie_id) }}"><button class="danger">Remove</button></form></td>
+</tr>{% endfor %}</table>
+{% else %}<div class="empty">No ratings yet.</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% macro grid(items) %}
+{% if items %}
+<div class="grid">
+{% for m in items %}
+  <a class="card" href="{{ url_for('user.movie', mid=m.movie_id) }}">
+    <div class="poster" style="--h:{{ (m.movie_id * 47) % 360 }}"><b>{{ m.title }}</b></div>
+    <div class="meta">{{ m.genres }}<br>
+      {% if m.avg_score %}<span class="stars">{{ m.avg_score }}</span> from {{ m.rating_count }} ratings{% else %}No ratings yet{% endif %}</div>
+  </a>
+{% endfor %}
+</div>
+{% else %}<div class="empty">No movies to show.</div>{% endif %}
+{% endmacro %}
+
+{% macro score_select(name='score', current=None) %}
+<select name="{{ name }}" required>
+  {% for s in [0.5,1,1.5,2,2.5,3,3.5,4,4.5,5] %}<option value="{{ s }}" {% if current and current|float == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+</select>
+{% endmacro %}
+
+{% macro pager(endpoint, page, pages) %}
+{% if pages > 1 %}
+<div class="pager">
+  {% if page > 1 %}<a class="btn ghost" href="{{ url_for(endpoint, page=page-1, **kwargs) }}">Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn ghost" href="{{ url_for(endpoint, page=page+1, **kwargs) }}">Next</a>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}

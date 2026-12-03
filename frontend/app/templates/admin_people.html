@@ -1,0 +1,19 @@
+{% extends 'base.html' %}{% block title %}People · Admin{% endblock %}{% block content %}
+{% macro fields(p=None) %}
+  <label>Name</label><input name="name" value="{{ p.name if p }}" required maxlength="100">
+  <label>Date of birth</label><input name="dob" type="date" value="{{ p.dob if p }}" required>
+  <label>Nationality</label><input name="nationality" value="{{ p.nationality if p }}" required maxlength="60">
+  <label>Roles (at least one)</label>
+  <div class="checks">{% for r in roles %}<label><input type="checkbox" name="roles" value="{{ r }}" {% if p and r in p.roles_text %}checked{% endif %}>{{ r }}</label>{% endfor %}</div>
+{% endmacro %}
+<h1>People</h1>
+<h2>Add a person</h2>
+<form method="post" action="{{ url_for('admin.add_person') }}" class="panel">{{ fields() }}<p><button>Add person</button></p></form>
+<h2>{{ people|length }} people</h2>
+<table><tr><th>Name</th><th>Born</th><th>Nationality</th><th>Roles</th><th>Actions</th></tr>
+{% for p in people %}<tr>
+  <td>{{ p.name }}</td><td>{{ p.dob }}</td><td>{{ p.nationality }}</td><td>{{ p.roles_text }}</td>
+  <td><details><summary>Edit</summary><form method="post" action="{{ url_for('admin.update_person', pid=p.person_id) }}">{{ fields(p) }}<p><button>Save changes</button></p></form></details>
+  <form method="post" action="{{ url_for('admin.delete_person', pid=p.person_id) }}" onsubmit="return confirm('Delete this person?')"><button class="danger">Delete</button></form></td>
+</tr>{% endfor %}</table>
+{% endblock %}

@@ -1,0 +1,50 @@
+:root{--ink:#1b2430;--muted:#5d6b7a;--paper:#f2f4f6;--panel:#fff;--line:#d3d9e0;--teal:#0e6f73;--teal-d:#0a5356;--amber:#a86f00;--danger:#b3261e;--r:6px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3,.brand,.poster b{font-family:Charter,"Iowan Old Style",Georgia,serif;font-weight:700;line-height:1.2}
+h1{font-size:1.9rem;margin:0 0 .25rem}h2{font-size:1.3rem;margin:2rem 0 .75rem}
+a{color:var(--teal-d)}
+main{max-width:1040px;margin:0 auto;padding:1.5rem 1rem 4rem}
+.sub{color:var(--muted);margin:0 0 1.5rem}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+nav{background:var(--ink);color:#fff}
+nav .in{max-width:1040px;margin:0 auto;padding:.6rem 1rem;display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;align-items:center}
+nav a{color:#dfe6ee;text-decoration:none;padding:.25rem 0}nav a:hover{color:#fff;text-decoration:underline}
+.brand{color:#fff!important;font-size:1.25rem;margin-right:auto}
+nav form{display:inline}nav .who{color:#9fb0c1;font-size:.9rem}
+.flash{max-width:1040px;margin:1rem auto 0;padding:0 1rem}
+.flash p{margin:.4rem 0;padding:.65rem .9rem;border-radius:var(--r);background:#e3f1ee;border-left:4px solid var(--teal)}
+.flash p.error{background:#fbe9e7;border-color:var(--danger)}
+button,.btn{font:inherit;cursor:pointer;border:1px solid var(--teal);background:var(--teal);color:#fff;padding:.45rem .9rem;border-radius:var(--r);text-decoration:none;display:inline-block}
+button:hover,.btn:hover{background:var(--teal-d)}
+button.ghost{background:transparent;color:var(--teal-d)}button.ghost:hover{background:#e3eeee}
+button.danger{background:transparent;border-color:var(--danger);color:var(--danger)}button.danger:hover{background:#fbe9e7}
+nav button{background:transparent;border-color:#52606f;color:#dfe6ee;padding:.2rem .7rem}
+input,select{font:inherit;padding:.45rem .6rem;border:1px solid #aeb8c3;border-radius:var(--r);background:#fff;max-width:100%}
+label{display:block;margin:.8rem 0 .25rem;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:1rem 1.25rem}
+.narrow{max-width:420px;margin:2rem auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:1rem;margin-top:1rem}
+.card{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.card:hover{border-color:var(--teal)}
+.poster{height:130px;padding:.8rem;display:flex;align-items:flex-end;background:hsl(var(--h) 40% 27%);color:#fff}
+.poster b{font-size:1.1rem}
+.card .meta{padding:.6rem .8rem;font-size:.9rem;color:var(--muted)}
+.stars{color:var(--amber);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.5rem 0}
+.chip{background:#e6ebf0;border-radius:99px;padding:.1rem .65rem;font-size:.85rem}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+th,td{text-align:left;padding:.55rem .75rem;border-bottom:1px solid var(--line);vertical-align:middle}
+th{background:#e9edf1;font-size:.9rem}
+td form{display:inline}
+.pager{display:flex;gap:1rem;align-items:center;margin-top:1.25rem}
+details{margin:.25rem 0}summary{cursor:pointer;color:var(--teal-d)}
+details form{margin-top:.5rem;padding:.75rem;background:#f6f8fa;border:1px solid var(--line);border-radius:var(--r)}
+.checks{display:flex;flex-wrap:wrap;gap:.25rem .9rem}
+.checks label{font-weight:400;margin:.15rem 0;display:inline-flex;gap:.35rem;align-items:center}
+.empty{padding:2rem;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r)}
+.hero{display:flex;gap:1.5rem;flex-wrap:wrap}.hero .poster{width:200px;height:280px;border-radius:var(--r);flex:none}
+.hero>div{flex:1;min-width:260px}
+@media(max-width:560px){.hero .poster{width:100%;height:150px}}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}

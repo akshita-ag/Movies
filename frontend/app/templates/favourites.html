@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block title %}Favourites · Cinelog{% endblock %}{% block content %}
+<h1>Favourite genres and tags</h1>
+<p class="sub">Recommendations lean on these, plus what you've watched.</p>
+<form method="post" class="panel">
+  <h3>Genres</h3>
+  <div class="checks">{% for g in genres %}<label><input type="checkbox" name="genres" value="{{ g.genre_id }}" {% if g.genre_id in fav_genres %}checked{% endif %}>{{ g.genre_name }}</label>{% endfor %}</div>
+  <h3>Tags</h3>
+  <div class="checks">{% for t in tags %}<label><input type="checkbox" name="tags" value="{{ t.tag_id }}" {% if t.tag_id in fav_tags %}checked{% endif %}>{{ t.tag_text }}</label>{% endfor %}</div>
+  <p><button>Save favourites</button></p>
+</form>
+{% endblock %}

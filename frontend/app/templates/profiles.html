@@ -1,0 +1,26 @@
+{% extends 'base.html' %}{% block title %}Profiles · Cinelog{% endblock %}{% block content %}
+<h1>Who's watching?</h1>
+<p class="sub">An account holds up to 4 profiles. Ratings and history are kept per profile.</p>
+<table>
+  <tr><th>Profile</th><th>Actions</th></tr>
+  {% for p in profiles %}
+  <tr>
+    <td>{{ p.profile_name }}{% if session.profile_id == p.profile_id %} <span class="chip">active</span>{% endif %}</td>
+    <td>
+      <form method="post" action="{{ url_for('user.select_profile', pid=p.profile_id) }}"><button>Use this profile</button></form>
+      <details><summary>Rename</summary>
+        <form method="post" action="{{ url_for('user.rename_profile', pid=p.profile_id) }}">
+          <input name="name" value="{{ p.profile_name }}" required maxlength="50"><button class="ghost">Save name</button>
+        </form></details>
+      <form method="post" action="{{ url_for('user.delete_profile', pid=p.profile_id) }}"
+            onsubmit="return confirm('Delete {{ p.profile_name }}? Its ratings and history go with it.')">
+        <button class="danger">Delete</button></form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% if profiles|length < 4 %}
+<h2>Add a profile</h2>
+<form method="post" class="row"><input name="name" placeholder="Profile name" required maxlength="50"><button>Add profile</button></form>
+{% else %}<p class="sub">You've reached the limit of 4 profiles.</p>{% endif %}
+{% endblock %}

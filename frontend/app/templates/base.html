@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Cinelog{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<nav><div class="in">
+  <a class="brand" href="{{ url_for('user.home') }}">Cinelog</a>
+  {% if session.account_id %}
+    {% if session.role == 'admin' %}
+      <a href="{{ url_for('admin.movies') }}">Movies</a>
+      <a href="{{ url_for('admin.people') }}">People</a>
+      <a href="{{ url_for('admin.tags') }}">Tags</a>
+      <a href="{{ url_for('admin.subscriptions') }}">Plans</a>
+      <a href="{{ url_for('admin.accounts') }}">Accounts</a>
+      <a href="{{ url_for('admin.reports') }}">Reports</a>
+    {% else %}
+      {% if session.profile_id %}
+        <a href="{{ url_for('user.movies') }}">Browse</a>
+        <a href="{{ url_for('user.recommendations') }}">For you</a>
+        <a href="{{ url_for('user.history') }}">History</a>
+        <a href="{{ url_for('user.favourites') }}">Favourites</a>
+      {% endif %}
+      <a href="{{ url_for('user.profiles') }}">{{ session.profile_name or 'Choose profile' }}</a>
+    {% endif %}
+    <span class="who">{{ session.username }}</span>
+    <form method="post" action="{{ url_for('auth.logout') }}"><button>Log out</button></form>
+  {% endif %}
+</div></nav>
+<div class="flash">{% for cat, msg in get_flashed_messages(with_categories=true) %}<p class="{{ cat }}">{{ msg }}</p>{% endfor %}</div>
+<main>{% block content %}{% endblock %}</main>
+</body>
+</html>

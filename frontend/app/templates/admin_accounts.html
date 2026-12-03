@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% block title %}Accounts · Admin{% endblock %}{% block content %}
+<h1>Accounts</h1>
+<table><tr><th>Username</th><th>Email</th><th>Plan</th><th>Profiles</th><th></th></tr>
+{% for a in accounts %}<tr><td>{{ a.username }}{% if a.role == 'admin' %} <span class="chip">admin</span>{% endif %}</td><td>{{ a.email }}</td><td>{{ a.plan_name }}</td><td>{{ a.profile_count }}</td>
+<td>{% if a.role != 'admin' %}<form method="post" action="{{ url_for('admin.delete_account', aid=a.account_id) }}" onsubmit="return confirm('Delete this account and everything under it?')"><button class="danger">Delete</button></form>{% endif %}</td></tr>{% endfor %}</table>
+{% endblock %}

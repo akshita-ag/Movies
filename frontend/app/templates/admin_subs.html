@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% block title %}Plans · Admin{% endblock %}{% block content %}
+<h1>Subscription plans</h1>
+<form method="post" action="{{ url_for('admin.add_subscription') }}" class="row">
+  <input name="plan_name" placeholder="Plan name" required maxlength="50">
+  <input name="monthly_price" type="number" step="0.01" min="0" placeholder="Monthly price" required><button>Add plan</button></form>
+<h2>Plans</h2>
+<table><tr><th>Plan</th><th>Monthly price</th><th>Actions</th></tr>
+{% for s in subs %}<tr><td>{{ s.plan_name }}</td><td>${{ s.monthly_price }}</td><td>
+  <details><summary>Edit</summary><form method="post" action="{{ url_for('admin.update_subscription', sid=s.subscription_id) }}">
+    <input name="plan_name" value="{{ s.plan_name }}" required maxlength="50"><input name="monthly_price" type="number" step="0.01" min="0" value="{{ s.monthly_price }}" required><button class="ghost">Save</button></form></details>
+  <form method="post" action="{{ url_for('admin.delete_subscription', sid=s.subscription_id) }}"><button class="danger">Delete</button></form></td></tr>{% endfor %}</table>
+{% endblock %}

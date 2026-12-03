@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block title %}Reports · Admin{% endblock %}{% block content %}
+<h1>Reports</h1>
+<h2>Most watched</h2>
+<table><tr><th>Movie</th><th>Viewers</th><th>Total watches</th></tr>{% for r in popular %}<tr><td>{{ r.title }}</td><td>{{ r.viewers }}</td><td>{{ r.total_watches }}</td></tr>{% endfor %}</table>
+<h2>Top rated</h2>
+<form method="get" class="row"><label for="m" style="margin:0">Minimum ratings</label><input id="m" name="min" type="number" min="1" value="{{ min_ratings }}" style="width:5rem"><button class="ghost">Update</button></form>
+{% if top %}<table><tr><th>Movie</th><th>Average</th><th>Ratings</th></tr>{% for r in top %}<tr><td>{{ r.title }}</td><td class="stars">{{ r.avg_score }}</td><td>{{ r.rating_count }}</td></tr>{% endfor %}</table>
+{% else %}<div class="empty">No movie has that many ratings yet. Lower the minimum.</div>{% endif %}
+{% endblock %}

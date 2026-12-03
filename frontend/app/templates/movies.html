@@ -1,0 +1,20 @@
+{% extends 'base.html' %}{% from '_macros.html' import grid, pager %}
+{% block title %}Browse · Cinelog{% endblock %}{% block content %}
+<h1>Browse movies</h1>
+<form method="get" class="row">
+  <input name="q" value="{{ q }}" placeholder="Search by title" aria-label="Search by title">
+  <select name="genre" aria-label="Genre">
+    <option value="">All genres</option>
+    {% for g in genres %}<option value="{{ g.genre_id }}" {% if genre == g.genre_id %}selected{% endif %}>{{ g.genre_name }}</option>{% endfor %}
+  </select>
+  <button>Search</button>
+</form>
+<p class="sub">{{ total }} movie{{ '' if total == 1 else 's' }}</p>
+{{ grid(items) }}
+{% if pages > 1 %}
+<div class="pager">
+  {% if page > 1 %}<a class="btn ghost" href="{{ url_for('user.movies', page=page-1, q=q, genre=genre) }}">Previous</a>{% endif %}
+  <span>Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn ghost" href="{{ url_for('user.movies', page=page+1, q=q, genre=genre) }}">Next</a>{% endif %}
+</div>{% endif %}
+{% endblock %}

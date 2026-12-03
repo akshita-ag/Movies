@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% block title %}Tags · Admin{% endblock %}{% block content %}
+<h1>Tags</h1>
+<form method="post" action="{{ url_for('admin.add_tag') }}" class="row"><input name="text" placeholder="New tag" required maxlength="50"><button>Add tag</button></form>
+<h2>{{ tags|length }} tags</h2>
+<table><tr><th>Tag</th><th>Actions</th></tr>
+{% for t in tags %}<tr><td>{{ t.tag_text }}</td><td>
+  <details><summary>Rename</summary><form method="post" action="{{ url_for('admin.update_tag', tid=t.tag_id) }}"><input name="text" value="{{ t.tag_text }}" required maxlength="50"><button class="ghost">Save</button></form></details>
+  <form method="post" action="{{ url_for('admin.delete_tag', tid=t.tag_id) }}"><button class="danger">Delete</button></form></td></tr>{% endfor %}</table>
+{% endblock %}

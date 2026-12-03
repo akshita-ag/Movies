@@ -1,0 +1,29 @@
+{% extends 'base.html' %}{% from '_macros.html' import score_select %}
+{% block title %}{{ movie.title }} · Cinelog{% endblock %}{% block content %}
+<div class="hero">
+  <div class="poster" style="--h:{{ (movie.movie_id * 47) % 360 }}"><b>{{ movie.title }}</b></div>
+  <div>
+    <h1>{{ movie.title }}</h1>
+    <div class="chips">{% for g in genres %}<span class="chip">{{ g.genre_name }}</span>{% endfor %}{% for t in tags %}<span class="chip">#{{ t.tag_text }}</span>{% endfor %}</div>
+    <p>{% if movie.avg_score %}<span class="stars">{{ movie.avg_score }} / 5</span> from {{ movie.rating_count }} ratings{% else %}No ratings yet{% endif %}</p>
+    {% if people %}<p><b>People:</b> {% for p in people %}{{ p.name }} ({{ p.roles }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+
+    <h2>Your rating</h2>
+    <form method="post" action="{{ url_for('user.rate', mid=movie.movie_id) }}" class="row">
+      {{ score_select('score', my_rating.score if my_rating else None) }}
+      <button>{{ 'Change rating' if my_rating else 'Save rating' }}</button>
+    </form>
+    {% if my_rating %}
+    <form method="post" action="{{ url_for('user.delete_rating', mid=movie.movie_id) }}"><button class="danger" style="margin-top:.5rem">Remove rating</button></form>
+    {% endif %}
+
+    <h2>Watching</h2>
+    {% if my_watch %}<p>Watched {{ my_watch.watch_count }} time{{ '' if my_watch.watch_count == 1 else 's' }}. Last on {{ my_watch.watch_date }}, {{ my_watch.completion_percent }}% complete.</p>{% endif %}
+    <form method="post" action="{{ url_for('user.watch', mid=movie.movie_id) }}" class="row">
+      <label for="c" style="margin:0">How much did you watch (%)</label>
+      <input id="c" name="completion" type="number" min="0" max="100" value="100" required style="width:6rem">
+      <button>{{ 'Log another watch' if my_watch else 'Log a watch' }}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

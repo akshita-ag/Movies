@@ -1,0 +1,6 @@
+{% extends 'base.html' %}{% from '_macros.html' import grid %}
+{% block title %}For you · Cinelog{% endblock %}{% block content %}
+<h1>Picked for you</h1>
+<p class="sub">Based on your favourites and what you've already watched.</p>
+{{ grid(items) }}
+{% endblock %}
