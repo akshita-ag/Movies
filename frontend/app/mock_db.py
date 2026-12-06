@@ -1,4 +1,7 @@
 """In-memory stand-in for the MySQL stored procedures (USE_MOCK=1).
+Mirrors the real schema's rules: profile key is (account_id, profile_id) with profile_id 1-4 per account,
+people link to movies through movie_person, person.roles are is_actor/is_director/is_producer flags,
+a person linked to a movie can't be deleted.
 Each @proc mirrors a real procedure: same name, same args, same result-set shape.
 Logins in mock mode: demo / demo123 (user), admin / admin123 (admin)."""
 import itertools
@@ -49,9 +52,23 @@ SEED_MOVIES = [
 TAGS = ["classic", "twist ending", "visually stunning", "family night", "slow burn", "based on a true story",
         "great soundtrack", "dark humor"]
 
-_ids = {k: itertools.count(1) for k in ("account", "profile", "movie", "person", "tag", "sub")}
+_ids = {k: itertools.count(1) for k in ("account", "movie", "person", "tag", "sub")}
 D = dict(subs={}, accounts={}, profiles={}, movies={}, people={}, tags={}, ratings={}, watch={},
-         fav_genres={}, fav_tags={})
+         fav_genres={}, fav_tags={}, movie_person=set())   # profile keys / rating+watch keys: (account_id, profile_id[, movie_id])
+MAX_PROFILES = 4
+
+
+def _flags(roles):
+    return dict(is_actor="Actor" in roles, is_director="Director" in roles, is_producer="Producer" in roles)
+
+
+def _roles_text(p):
+    return ", ".join(n for n, k in (("Actor", "is_actor"), ("Director", "is_director"), ("Producer", "is_producer")) if p[k])
+
+
+def _next_pid(account_id):
+    used = {pid for (a, pid) in D["profiles"] if a == account_id}
+    return next(i for i in range(1, MAX_PROFILES + 1) if i not in used)
 
 
 def _seed():
@@ -68,7 +85,8 @@ def _seed():
                              ("Hayao Miyazaki", "Japanese", ["Director"]), ("Kathleen Kennedy", "American", ["Producer"]),
                              ("Tom Hanks", "American", ["Actor", "Producer"])]:
         i = next(_ids["person"])
-        D["people"][i] = dict(person_id=i, name=name, dob=date(1960 + i, 3, 1).isoformat(), nationality=nat, roles=roles)
+        D["people"][i] = dict(person_id=i, name=name, dob=date(1960 + i, 3, 1).isoformat(), nationality=nat,
+                              **_flags(roles))
     for user, email, role, sub, pw in [("admin", "admin@cinelog.test", "admin", 3, "admin123"),
                                        ("demo", "demo@cinelog.test", "user", 2, "demo123"),
                                        ("alex", "alex@cinelog.test", "user", 1, "alex123")]:
@@ -77,19 +95,22 @@ def _seed():
                                 password_hash=generate_password_hash(pw))
     for acct, names in [(2, ["Hitesh", "Guest"]), (3, ["Alex"])]:
         for n in names:
-            p = next(_ids["profile"]); D["profiles"][p] = dict(profile_id=p, account_id=acct, profile_name=n)
+            p = _next_pid(acct); D["profiles"][(acct, p)] = dict(profile_id=p, account_id=acct, profile_name=n)
     for fake in range(100, 106):                       # fake raters so averages exist
         for m in rnd.sample(list(D["movies"]), 14):
-            D["ratings"][(fake, m)] = dict(score=rnd.choice([2.5, 3, 3.5, 4, 4.5, 5]), date=date.today().isoformat())
-            D["watch"][(fake, m)] = dict(date=date.today().isoformat(), completion=rnd.randint(40, 100), count=rnd.randint(1, 3))
+            D["ratings"][(fake, 1, m)] = dict(score=rnd.choice([2.5, 3, 3.5, 4, 4.5, 5]), date=date.today().isoformat())
+            D["watch"][(fake, 1, m)] = dict(date=date.today().isoformat(), completion=rnd.randint(40, 100), count=rnd.randint(1, 3))
 
 
 _seed()
+for _m in D["movies"]:                                  # real links live in movie_person
+    for _p in random.Random(_m).sample(list(D["people"]), 3):
+        D["movie_person"].add((_m, _p))
 
 
 # ------------------------------------------------------------------ helpers
 def _avg(mid):
-    sc = [r["score"] for (_, m), r in D["ratings"].items() if m == mid]
+    sc = [r["score"] for (_, _, m), r in D["ratings"].items() if m == mid]
     return (round(sum(sc) / len(sc), 2) if sc else None), len(sc)
 
 
@@ -124,8 +145,7 @@ def _(username, email, pw_hash, sub_id):
     a = next(_ids["account"])
     D["accounts"][a] = dict(account_id=a, username=username, email=email, role="user",
                             subscription_id=sub_id, password_hash=pw_hash)
-    p = next(_ids["profile"])
-    D["profiles"][p] = dict(profile_id=p, account_id=a, profile_name=username)   # min. 1 profile
+    D["profiles"][(a, 1)] = dict(profile_id=1, account_id=a, profile_name=username)   # min. 1 profile
     return []
 
 
@@ -152,39 +172,39 @@ def _(account_id): return [[dict(p) for p in _mine(account_id)]]
 
 @proc("sp_create_profile")
 def _(account_id, name):
-    if len(_mine(account_id)) >= 4:
+    if len(_mine(account_id)) >= MAX_PROFILES:
         raise AppError("An account can have at most 4 profiles.")
     _dup(_mine(account_id), "profile_name", name, "You already have a profile with that name.")
-    p = next(_ids["profile"]); D["profiles"][p] = dict(profile_id=p, account_id=account_id, profile_name=name)
+    p = _next_pid(account_id)
+    D["profiles"][(account_id, p)] = dict(profile_id=p, account_id=account_id, profile_name=name)
     return []
 
 
 @proc("sp_rename_profile")
 def _(account_id, profile_id, name):
-    p = D["profiles"].get(profile_id)
-    if not p or p["account_id"] != account_id:
+    p = D["profiles"].get((account_id, profile_id))
+    if not p:
         raise AppError("That profile isn't on your account.")
     _dup(_mine(account_id), "profile_name", name, "You already have a profile with that name.", skip=p)
     p["profile_name"] = name
     return []
 
 
-def _purge_profile(pid):
-    D["profiles"].pop(pid, None)
+def _purge_profile(aid, pid):
+    D["profiles"].pop((aid, pid), None)
     for store in ("ratings", "watch"):
-        for k in [k for k in D[store] if k[0] == pid]:
+        for k in [k for k in D[store] if k[:2] == (aid, pid)]:
             del D[store][k]
-    D["fav_genres"].pop(pid, None); D["fav_tags"].pop(pid, None)
+    D["fav_genres"].pop((aid, pid), None); D["fav_tags"].pop((aid, pid), None)
 
 
 @proc("sp_delete_profile")
 def _(account_id, profile_id):
-    p = D["profiles"].get(profile_id)
-    if not p or p["account_id"] != account_id:
+    if (account_id, profile_id) not in D["profiles"]:
         raise AppError("That profile isn't on your account.")
     if len(_mine(account_id)) <= 1:
         raise AppError("An account must keep at least one profile.")
-    _purge_profile(profile_id)
+    _purge_profile(account_id, profile_id)
     return []
 
 
@@ -198,12 +218,13 @@ def _(q, genre_id, limit, offset):
 
 
 @proc("sp_get_movie")
-def _(movie_id, profile_id):
+def _(movie_id, account_id, profile_id):
     m = D["movies"].get(movie_id)
     if not m:
         return [[]]
-    people = [dict(name=p["name"], roles=", ".join(p["roles"])) for p in list(D["people"].values())[: 2 + movie_id % 3]]
-    r, w = D["ratings"].get((profile_id, movie_id)), D["watch"].get((profile_id, movie_id))
+    people = [dict(name=D["people"][pid]["name"], roles=_roles_text(D["people"][pid]))
+              for (mid, pid) in sorted(D["movie_person"]) if mid == movie_id]
+    r, w = D["ratings"].get((account_id, profile_id, movie_id)), D["watch"].get((account_id, profile_id, movie_id))
     return [[_card(m)],
             [dict(genre_id=g, genre_name=GN[g]) for g in m["genre_ids"]],
             [D["tags"][t] for t in m["tag_ids"] if t in D["tags"]],
@@ -214,68 +235,78 @@ def _(movie_id, profile_id):
 
 # ------------------------------------------------------------------ ratings / watch / favourites
 @proc("sp_rate_movie")
-def _(profile_id, movie_id, score):
+def _(account_id, profile_id, movie_id, score):
+    if (account_id, profile_id) not in D["profiles"]:
+        raise AppError("That profile isn't on your account.")
     if movie_id not in D["movies"]:
         raise AppError("That movie doesn't exist.")
-    D["ratings"][(profile_id, movie_id)] = dict(score=score, date=date.today().isoformat())
+    if not 0.5 <= score <= 5 or (score * 2) % 1:
+        raise AppError("Rating must be 0.5 to 5 in steps of 0.5.")
+    D["ratings"][(account_id, profile_id, movie_id)] = dict(score=score, date=date.today().isoformat())
     return []
 
 
 @proc("sp_delete_rating")
-def _(profile_id, movie_id):
-    D["ratings"].pop((profile_id, movie_id), None)
+def _(account_id, profile_id, movie_id):
+    D["ratings"].pop((account_id, profile_id, movie_id), None)
     return []
 
 
 @proc("sp_my_ratings")
-def _(profile_id):
+def _(account_id, profile_id):
     return [[dict(movie_id=m, title=D["movies"][m]["title"], score=r["score"], rating_date=r["date"])
-             for (p, m), r in D["ratings"].items() if p == profile_id and m in D["movies"]]]
+             for (a, p, m), r in D["ratings"].items() if (a, p) == (account_id, profile_id) and m in D["movies"]]]
 
 
 @proc("sp_record_watch")
-def _(profile_id, movie_id, pct):
+def _(account_id, profile_id, movie_id, pct):
+    if (account_id, profile_id) not in D["profiles"]:
+        raise AppError("That profile isn't on your account.")
     if movie_id not in D["movies"]:
         raise AppError("That movie doesn't exist.")
-    w = D["watch"].get((profile_id, movie_id))
+    if not 0 <= pct <= 100:
+        raise AppError("Completion must be between 0 and 100.")
+    w = D["watch"].get((account_id, profile_id, movie_id))
     if w:
         w.update(count=w["count"] + 1, completion=pct, date=date.today().isoformat())
     else:
-        D["watch"][(profile_id, movie_id)] = dict(count=1, completion=pct, date=date.today().isoformat())
+        D["watch"][(account_id, profile_id, movie_id)] = dict(count=1, completion=pct, date=date.today().isoformat())
     return []
 
 
 @proc("sp_get_history")
-def _(profile_id):
+def _(account_id, profile_id):
     return [sorted([dict(movie_id=m, title=D["movies"][m]["title"], watch_date=w["date"],
                          completion_percent=w["completion"], watch_count=w["count"])
-                    for (p, m), w in D["watch"].items() if p == profile_id and m in D["movies"]],
+                    for (a, p, m), w in D["watch"].items() if (a, p) == (account_id, profile_id) and m in D["movies"]],
                    key=lambda r: r["watch_date"], reverse=True)]
 
 
 @proc("sp_delete_watch")
-def _(profile_id, movie_id):
-    D["watch"].pop((profile_id, movie_id), None)
+def _(account_id, profile_id, movie_id):
+    D["watch"].pop((account_id, profile_id, movie_id), None)
     return []
 
 
 @proc("sp_get_favourites")
-def _(profile_id):
-    return [[dict(genre_id=g) for g in D["fav_genres"].get(profile_id, [])],
-            [dict(tag_id=t) for t in D["fav_tags"].get(profile_id, [])]]
+def _(account_id, profile_id):
+    k = (account_id, profile_id)
+    return [[dict(genre_id=g) for g in D["fav_genres"].get(k, [])],
+            [dict(tag_id=t) for t in D["fav_tags"].get(k, [])]]
 
 
 @proc("sp_set_favourites")
-def _(profile_id, genre_csv, tag_csv):
-    D["fav_genres"][profile_id] = _ids_from_csv(genre_csv)
-    D["fav_tags"][profile_id] = _ids_from_csv(tag_csv)
+def _(account_id, profile_id, genre_csv, tag_csv):
+    D["fav_genres"][(account_id, profile_id)] = _ids_from_csv(genre_csv)
+    D["fav_tags"][(account_id, profile_id)] = _ids_from_csv(tag_csv)
     return []
 
 
 @proc("sp_recommend")
-def _(profile_id):
-    fg, ft = set(D["fav_genres"].get(profile_id, [])), set(D["fav_tags"].get(profile_id, []))
-    seen = {m for (p, m) in D["watch"] if p == profile_id}
+def _(account_id, profile_id):
+    k = (account_id, profile_id)
+    fg, ft = set(D["fav_genres"].get(k, [])), set(D["fav_tags"].get(k, []))
+    seen = {m for (a, p, m) in D["watch"] if (a, p) == k}
     pool = [m for m in D["movies"].values() if m["movie_id"] not in seen]
     scored = []
     for m in pool:
@@ -315,20 +346,24 @@ def _(mid, title, genre_csv):
 def _(mid):
     D["movies"].pop(mid, None)
     for store in ("ratings", "watch"):
-        for k in [k for k in D[store] if k[1] == mid]:
+        for k in [k for k in D[store] if k[2] == mid]:
             del D[store][k]
+    D["movie_person"] -= {l for l in D["movie_person"] if l[0] == mid}
     return []
 
 
 # ------------------------------------------------------------------ admin: people / tags / subs
 @proc("sp_list_people")
-def _(): return [[dict(p, roles_text=", ".join(p["roles"])) for p in D["people"].values()]]
+def _(): return [[dict(p, roles_text=_roles_text(p)) for p in D["people"].values()]]
 
 
 @proc("sp_add_person")
 def _(name, dob, nat, roles_csv):
+    roles = [x for x in roles_csv.split(",") if x]
+    if not roles:
+        raise AppError("A person needs at least one role.")
     i = next(_ids["person"])
-    D["people"][i] = dict(person_id=i, name=name, dob=dob, nationality=nat, roles=roles_csv.split(","))
+    D["people"][i] = dict(person_id=i, name=name, dob=dob, nationality=nat, **_flags(roles))
     return []
 
 
@@ -337,12 +372,17 @@ def _(pid, name, dob, nat, roles_csv):
     p = D["people"].get(pid)
     if not p:
         raise AppError("That person doesn't exist.")
-    p.update(name=name, dob=dob, nationality=nat, roles=roles_csv.split(","))
+    roles = [x for x in roles_csv.split(",") if x]
+    if not roles:
+        raise AppError("A person needs at least one role.")
+    p.update(name=name, dob=dob, nationality=nat, **_flags(roles))
     return []
 
 
 @proc("sp_delete_person")
 def _(pid):
+    if any(l[1] == pid for l in D["movie_person"]):      # RESTRICT foreign key on movie_person
+        raise AppError("This can't be deleted because other records depend on it.")
     D["people"].pop(pid, None)
     return []
 
@@ -409,7 +449,7 @@ def _(aid):
     if a and a["role"] == "admin":
         raise AppError("Admin accounts can't be deleted here.")
     for p in _mine(aid):
-        _purge_profile(p["profile_id"])
+        _purge_profile(aid, p["profile_id"])
     D["accounts"].pop(aid, None)
     return []
 
@@ -418,7 +458,7 @@ def _(aid):
 def _():
     out = []
     for m in D["movies"].values():
-        ws = [w for (_, mid), w in D["watch"].items() if mid == m["movie_id"]]
+        ws = [w for (_, _, mid), w in D["watch"].items() if mid == m["movie_id"]]
         out.append(dict(title=m["title"], viewers=len(ws), total_watches=sum(w["count"] for w in ws)))
     return [sorted(out, key=lambda r: (r["total_watches"], r["viewers"]), reverse=True)[:10]]
 

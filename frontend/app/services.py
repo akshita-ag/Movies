@@ -23,8 +23,8 @@ def search_movies(q, genre_id, limit, offset):
     return (sets[0] if sets else []), total
 
 
-def get_movie(movie_id, profile_id):
-    s = call_proc("sp_get_movie", movie_id, profile_id)
+def get_movie(movie_id, account_id, profile_id):
+    s = call_proc("sp_get_movie", movie_id, account_id, profile_id)
     if not s or not s[0]:
         return None
     pad = s + [[]] * (6 - len(s))
@@ -33,22 +33,23 @@ def get_movie(movie_id, profile_id):
 
 
 # ---- ratings / watch / favourites
-def rate(profile_id, movie_id, score): call_proc("sp_rate_movie", profile_id, movie_id, score)
-def delete_rating(profile_id, movie_id): call_proc("sp_delete_rating", profile_id, movie_id)
-def my_ratings(profile_id):         return rows("sp_my_ratings", profile_id)
-def record_watch(profile_id, movie_id, pct): call_proc("sp_record_watch", profile_id, movie_id, pct)
-def history(profile_id):            return rows("sp_get_history", profile_id)
-def delete_watch(profile_id, movie_id): call_proc("sp_delete_watch", profile_id, movie_id)
+# A profile is identified by (account_id, profile_id): profile_id only runs 1-4 inside an account.
+def rate(aid, pid, movie_id, score): call_proc("sp_rate_movie", aid, pid, movie_id, score)
+def delete_rating(aid, pid, movie_id): call_proc("sp_delete_rating", aid, pid, movie_id)
+def my_ratings(aid, pid):           return rows("sp_my_ratings", aid, pid)
+def record_watch(aid, pid, movie_id, pct): call_proc("sp_record_watch", aid, pid, movie_id, pct)
+def history(aid, pid):              return rows("sp_get_history", aid, pid)
+def delete_watch(aid, pid, movie_id): call_proc("sp_delete_watch", aid, pid, movie_id)
 
 
-def favourites(profile_id):
-    s = call_proc("sp_get_favourites", profile_id)
+def favourites(aid, pid):
+    s = call_proc("sp_get_favourites", aid, pid)
     s = s + [[]] * (2 - len(s))
     return {r["genre_id"] for r in s[0]}, {r["tag_id"] for r in s[1]}
 
 
-def set_favourites(profile_id, genre_csv, tag_csv): call_proc("sp_set_favourites", profile_id, genre_csv, tag_csv)
-def recommendations(profile_id):    return rows("sp_recommend", profile_id)
+def set_favourites(aid, pid, genre_csv, tag_csv): call_proc("sp_set_favourites", aid, pid, genre_csv, tag_csv)
+def recommendations(aid, pid):      return rows("sp_recommend", aid, pid)
 
 # ---- admin: movies / people / tags / subscriptions / accounts / reports
 def add_movie(title, genre_csv):    call_proc("sp_add_movie", title, genre_csv)

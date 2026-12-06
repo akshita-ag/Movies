@@ -10,7 +10,8 @@ Mock logins: `demo / demo123` (user), `admin / admin123` (admin).
 
 ## Run against MySQL
 1. Load the team's dump (schema + procedures + data) into MySQL 8.
-2. Set env vars, then start the app:
+2. Run `../sql/procedures.sql` in MySQL Workbench (adds `account.role`, the unique movie title, the profile triggers and every `sp_*`). Read its header: it assumes column names, and you must set a werkzeug hash on the seed accounts and mark one account `role='admin'`.
+3. Set env vars, then start the app:
 ```
 export USE_MOCK=0 DB_HOST=localhost DB_USER=root DB_PASSWORD=... DB_NAME=movie_db SECRET_KEY=something-random
 python run.py

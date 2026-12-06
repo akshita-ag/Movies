@@ -47,10 +47,15 @@ def login():
     if request.method == "POST":
         username = V.required(request.form.get("username"), "Username", 50)
         acct = svc.get_login(username)
-        if not acct or not check_password_hash(acct["password_hash"], request.form.get("password", "")):
+        if not acct:
+            raise AppError("Wrong username or password.")
+        # Real schema names the column `password`; the mock contract says `password_hash`. Accept either.
+        stored = acct.get("password_hash") or acct.get("password") or ""
+        if not check_password_hash(stored, request.form.get("password", "")):
             raise AppError("Wrong username or password.")
         session.clear()
-        session.update(account_id=acct["account_id"], username=acct["username"], role=acct["role"])
+        # The real account table has no role column: default to a normal user.
+        session.update(account_id=acct["account_id"], username=acct["username"], role=acct.get("role", "user"))
         return redirect(url_for("user.home"))
     return render_template("login.html")
 
