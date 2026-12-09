@@ -55,6 +55,7 @@ def call_proc(name, *args):
         cur.close()
         return results
     except mysql.connector.Error as e:
+        print("DB ERROR:", e.errno, e.msg)
         conn.rollback()
         raise AppError(friendly(e)) from e
     finally:

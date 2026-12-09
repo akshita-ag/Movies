@@ -1,7 +1,7 @@
+import hmac
 from functools import wraps
 
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
-from werkzeug.security import check_password_hash, generate_password_hash
 
 from .. import services as svc
 from .. import validators as V
@@ -46,8 +46,11 @@ def admin_required(f):
 def login():
     if request.method == "POST":
         username = V.required(request.form.get("username"), "Username", 50)
+        password = request.form.get("password", "")
         acct = svc.get_login(username)
-        if not acct or not check_password_hash(acct["password_hash"], request.form.get("password", "")):
+        # sp_get_login returns the stored password under the key "password_hash"
+        # (just an alias); it is compared here as plain text.
+        if not acct or not hmac.compare_digest(str(acct["password_hash"]), password):
             raise AppError("Wrong username or password.")
         session.clear()
         session.update(account_id=acct["account_id"], username=acct["username"], role=acct["role"])
@@ -60,7 +63,7 @@ def register():
     if request.method == "POST":
         f = request.form
         svc.register(V.required(f.get("username"), "Username", 50), V.email(f.get("email")),
-                     generate_password_hash(V.password(f.get("password"))),
+                     V.password(f.get("password")),
                      V.int_id(f.get("subscription_id"), "Plan"))
         flash("Account created. Log in to continue.")
         return redirect(url_for("auth.login"))
