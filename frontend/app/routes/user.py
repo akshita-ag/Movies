@@ -9,6 +9,11 @@ bp = Blueprint("user", __name__)
 PER_PAGE = 12
 
 
+def me():
+    """(account_id, profile_id): the composite key of the active profile."""
+    return session["account_id"], session["profile_id"]
+
+
 @bp.route("/")
 def home():
     if "account_id" not in session:
@@ -76,7 +81,7 @@ def movies():
 @bp.route("/movies/<int:mid>")
 @profile_required
 def movie(mid):
-    data = svc.get_movie(mid, session["profile_id"])
+    data = svc.get_movie(mid, *me())
     if not data:
         abort(404)
     return render_template("movie_detail.html", **data)
@@ -85,7 +90,7 @@ def movie(mid):
 @bp.route("/movies/<int:mid>/rate", methods=["POST"])
 @profile_required
 def rate(mid):
-    svc.rate(session["profile_id"], mid, V.score(request.form.get("score")))
+    svc.rate(*me(), mid, V.score(request.form.get("score")))
     flash("Rating saved.")
     return redirect(url_for("user.movie", mid=mid))
 
@@ -93,7 +98,7 @@ def rate(mid):
 @bp.route("/movies/<int:mid>/rate/delete", methods=["POST"])
 @profile_required
 def delete_rating(mid):
-    svc.delete_rating(session["profile_id"], mid)
+    svc.delete_rating(*me(), mid)
     flash("Rating removed.")
     return redirect(request.referrer or url_for("user.movie", mid=mid))
 
@@ -101,7 +106,7 @@ def delete_rating(mid):
 @bp.route("/movies/<int:mid>/watch", methods=["POST"])
 @profile_required
 def watch(mid):
-    svc.record_watch(session["profile_id"], mid, V.percent(request.form.get("completion")))
+    svc.record_watch(*me(), mid, V.percent(request.form.get("completion")))
     flash("Watch logged.")
     return redirect(url_for("user.movie", mid=mid))
 
@@ -109,7 +114,7 @@ def watch(mid):
 @bp.route("/movies/<int:mid>/watch/delete", methods=["POST"])
 @profile_required
 def delete_watch(mid):
-    svc.delete_watch(session["profile_id"], mid)
+    svc.delete_watch(*me(), mid)
     flash("Removed from your history.")
     return redirect(url_for("user.history"))
 
@@ -118,24 +123,22 @@ def delete_watch(mid):
 @bp.route("/history")
 @profile_required
 def history():
-    pid = session["profile_id"]
-    return render_template("history.html", history=svc.history(pid), ratings=svc.my_ratings(pid))
+    return render_template("history.html", history=svc.history(*me()), ratings=svc.my_ratings(*me()))
 
 
 @bp.route("/favourites", methods=["GET", "POST"])
 @profile_required
 def favourites():
-    pid = session["profile_id"]
     if request.method == "POST":
-        svc.set_favourites(pid, V.id_csv(request.form.getlist("genres"), "Genres"),
+        svc.set_favourites(*me(), V.id_csv(request.form.getlist("genres"), "Genres"),
                            V.id_csv(request.form.getlist("tags"), "Tags"))
         flash("Favourites saved.")
         return redirect(url_for("user.favourites"))
-    fg, ft = svc.favourites(pid)
+    fg, ft = svc.favourites(*me())
     return render_template("favourites.html", genres=svc.genres(), tags=svc.tags(), fav_genres=fg, fav_tags=ft)
 
 
 @bp.route("/recommendations")
 @profile_required
 def recommendations():
-    return render_template("recommendations.html", items=svc.recommendations(session["profile_id"]))
+    return render_template("recommendations.html", items=svc.recommendations(*me()))

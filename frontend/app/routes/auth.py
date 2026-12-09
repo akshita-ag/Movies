@@ -53,7 +53,8 @@ def login():
         if not acct or not hmac.compare_digest(str(acct["password_hash"]), password):
             raise AppError("Wrong username or password.")
         session.clear()
-        session.update(account_id=acct["account_id"], username=acct["username"], role=acct["role"])
+        # The real account table has no role column: default to a normal user.
+        session.update(account_id=acct["account_id"], username=acct["username"], role=acct.get("role", "user"))
         return redirect(url_for("user.home"))
     return render_template("login.html")
 
