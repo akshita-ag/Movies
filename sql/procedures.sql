@@ -1,8 +1,5 @@
 USE movie_db;
 
--- Skip this line if you already added the column
-ALTER TABLE account ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'user';
-
 DROP PROCEDURE IF EXISTS sp_get_login;
 DROP PROCEDURE IF EXISTS sp_register_account;
 DROP PROCEDURE IF EXISTS sp_list_subscriptions;
@@ -68,7 +65,7 @@ BEGIN
     INSERT INTO account (username, email, password, subscription_id, role)
     VALUES (p_username, p_email, p_password_hash, p_subscription_id, 'user');
     SET v_acct = LAST_INSERT_ID();
-    SELECT COALESCE(MAX(profile_id), 0) + 1 INTO v_pid FROM profile;
+    SELECT COALESCE(MAX(profile_id), 0) + 1 INTO v_pid FROM profile WHERE account_id = v_acct;
     INSERT INTO profile (account_id, profile_id, profile_name) VALUES (v_acct, v_pid, p_username);
 END //
 
@@ -103,7 +100,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM profile WHERE account_id = p_account_id AND profile_name = p_name) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'You already have a profile with that name.';
     END IF;
-    SELECT COALESCE(MAX(profile_id), 0) + 1 INTO v_pid FROM profile;
+    SELECT COALESCE(MAX(profile_id), 0) + 1 INTO v_pid FROM profile WHERE account_id = p_account_id;
     INSERT INTO profile (account_id, profile_id, profile_name) VALUES (p_account_id, v_pid, p_name);
 END //
 
@@ -154,11 +151,8 @@ BEGIN
            OR EXISTS (SELECT 1 FROM movie_genre mg WHERE mg.movie_id = m.movie_id AND mg.genre_id = p_genre));
 END //
 
-CREATE PROCEDURE sp_get_movie(IN p_movie_id INT, IN p_profile_id INT)
+CREATE PROCEDURE sp_get_movie(IN p_movie_id INT, IN p_account_id INT, IN p_profile_id INT)
 BEGIN
-    DECLARE v_acct INT;
-    SELECT account_id INTO v_acct FROM profile WHERE profile_id = p_profile_id LIMIT 1;
-
     -- 1. card
     SELECT m.movie_id, m.title,
            (SELECT GROUP_CONCAT(g.genre_name ORDER BY g.genre_id SEPARATOR ', ')
@@ -187,105 +181,93 @@ BEGIN
 
     -- 5. this profile's rating
     SELECT CAST(score AS DOUBLE) AS score, DATE_FORMAT(rating_date, '%Y-%m-%d') AS rating_date
-    FROM rating WHERE account_id = v_acct AND profile_id = p_profile_id AND movie_id = p_movie_id;
+    FROM rating WHERE account_id = p_account_id AND profile_id = p_profile_id AND movie_id = p_movie_id;
 
     -- 6. this profile's watch record
     SELECT DATE_FORMAT(watch_date, '%Y-%m-%d') AS watch_date, completion_percent, watch_count
-    FROM watch_history WHERE account_id = v_acct AND profile_id = p_profile_id AND movie_id = p_movie_id;
+    FROM watch_history WHERE account_id = p_account_id AND profile_id = p_profile_id AND movie_id = p_movie_id;
 END //
 
 -- ============================ ratings / watch / favourites ============================
-CREATE PROCEDURE sp_rate_movie(IN p_profile_id INT, IN p_movie_id INT, IN p_score DECIMAL(2,1))
+CREATE PROCEDURE sp_rate_movie(IN p_account_id INT, IN p_profile_id INT, IN p_movie_id INT, IN p_score DECIMAL(2,1))
 BEGIN
-    DECLARE v_acct INT;
-    SELECT account_id INTO v_acct FROM profile WHERE profile_id = p_profile_id LIMIT 1;
-    IF v_acct IS NULL THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'That profile doesn''t exist.';
+    IF NOT EXISTS (SELECT 1 FROM profile WHERE account_id = p_account_id AND profile_id = p_profile_id) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'That profile isn''t on your account.';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM movie WHERE movie_id = p_movie_id) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'That movie doesn''t exist.';
     END IF;
     INSERT INTO rating (account_id, profile_id, movie_id, score)
-    VALUES (v_acct, p_profile_id, p_movie_id, p_score)
+    VALUES (p_account_id, p_profile_id, p_movie_id, p_score)
     ON DUPLICATE KEY UPDATE score = p_score, rating_date = NOW();
 END //
 
-CREATE PROCEDURE sp_delete_rating(IN p_profile_id INT, IN p_movie_id INT)
+CREATE PROCEDURE sp_delete_rating(IN p_account_id INT, IN p_profile_id INT, IN p_movie_id INT)
 BEGIN
-    DELETE FROM rating WHERE profile_id = p_profile_id AND movie_id = p_movie_id
-      AND account_id = (SELECT account_id FROM profile WHERE profile_id = p_profile_id LIMIT 1);
+    DELETE FROM rating
+    WHERE account_id = p_account_id AND profile_id = p_profile_id AND movie_id = p_movie_id;
 END //
 
-CREATE PROCEDURE sp_my_ratings(IN p_profile_id INT)
+CREATE PROCEDURE sp_my_ratings(IN p_account_id INT, IN p_profile_id INT)
 BEGIN
     SELECT r.movie_id, m.title, CAST(r.score AS DOUBLE) AS score,
            DATE_FORMAT(r.rating_date, '%Y-%m-%d') AS rating_date
     FROM rating r JOIN movie m ON m.movie_id = r.movie_id
-    WHERE r.profile_id = p_profile_id
-      AND r.account_id = (SELECT account_id FROM profile WHERE profile_id = p_profile_id LIMIT 1)
+    WHERE r.account_id = p_account_id AND r.profile_id = p_profile_id
     ORDER BY r.rating_date DESC;
 END //
 
-CREATE PROCEDURE sp_record_watch(IN p_profile_id INT, IN p_movie_id INT, IN p_pct INT)
+CREATE PROCEDURE sp_record_watch(IN p_account_id INT, IN p_profile_id INT, IN p_movie_id INT, IN p_pct INT)
 BEGIN
-    DECLARE v_acct INT;
-    SELECT account_id INTO v_acct FROM profile WHERE profile_id = p_profile_id LIMIT 1;
-    IF v_acct IS NULL THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'That profile doesn''t exist.';
+    IF NOT EXISTS (SELECT 1 FROM profile WHERE account_id = p_account_id AND profile_id = p_profile_id) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'That profile isn''t on your account.';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM movie WHERE movie_id = p_movie_id) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'That movie doesn''t exist.';
     END IF;
     INSERT INTO watch_history (account_id, profile_id, movie_id, completion_percent, watch_count)
-    VALUES (v_acct, p_profile_id, p_movie_id, p_pct, 1)
+    VALUES (p_account_id, p_profile_id, p_movie_id, p_pct, 1)
     ON DUPLICATE KEY UPDATE watch_count = watch_count + 1,
                             completion_percent = p_pct,
                             watch_date = NOW();
 END //
 
-CREATE PROCEDURE sp_get_history(IN p_profile_id INT)
+CREATE PROCEDURE sp_get_history(IN p_account_id INT, IN p_profile_id INT)
 BEGIN
     SELECT w.movie_id, m.title, DATE_FORMAT(w.watch_date, '%Y-%m-%d') AS watch_date,
            w.completion_percent, w.watch_count
     FROM watch_history w JOIN movie m ON m.movie_id = w.movie_id
-    WHERE w.profile_id = p_profile_id
-      AND w.account_id = (SELECT account_id FROM profile WHERE profile_id = p_profile_id LIMIT 1)
+    WHERE w.account_id = p_account_id AND w.profile_id = p_profile_id
     ORDER BY w.watch_date DESC;
 END //
 
-CREATE PROCEDURE sp_delete_watch(IN p_profile_id INT, IN p_movie_id INT)
+CREATE PROCEDURE sp_delete_watch(IN p_account_id INT, IN p_profile_id INT, IN p_movie_id INT)
 BEGIN
-    DELETE FROM watch_history WHERE profile_id = p_profile_id AND movie_id = p_movie_id
-      AND account_id = (SELECT account_id FROM profile WHERE profile_id = p_profile_id LIMIT 1);
+    DELETE FROM watch_history
+    WHERE account_id = p_account_id AND profile_id = p_profile_id AND movie_id = p_movie_id;
 END //
 
-CREATE PROCEDURE sp_get_favourites(IN p_profile_id INT)
+CREATE PROCEDURE sp_get_favourites(IN p_account_id INT, IN p_profile_id INT)
 BEGIN
-    DECLARE v_acct INT;
-    SELECT account_id INTO v_acct FROM profile WHERE profile_id = p_profile_id LIMIT 1;
-    SELECT genre_id FROM profile_genre WHERE account_id = v_acct AND profile_id = p_profile_id;
-    SELECT tag_id FROM profile_tag WHERE account_id = v_acct AND profile_id = p_profile_id;
+    SELECT genre_id FROM profile_genre WHERE account_id = p_account_id AND profile_id = p_profile_id;
+    SELECT tag_id   FROM profile_tag   WHERE account_id = p_account_id AND profile_id = p_profile_id;
 END //
 
-CREATE PROCEDURE sp_set_favourites(IN p_profile_id INT, IN p_genre_csv VARCHAR(1000), IN p_tag_csv VARCHAR(1000))
+CREATE PROCEDURE sp_set_favourites(IN p_account_id INT, IN p_profile_id INT, IN p_genre_csv VARCHAR(1000), IN p_tag_csv VARCHAR(1000))
 BEGIN
-    DECLARE v_acct INT;
-    SELECT account_id INTO v_acct FROM profile WHERE profile_id = p_profile_id LIMIT 1;
-    IF v_acct IS NULL THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'That profile doesn''t exist.';
+    IF NOT EXISTS (SELECT 1 FROM profile WHERE account_id = p_account_id AND profile_id = p_profile_id) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'That profile isn''t on your account.';
     END IF;
-    DELETE FROM profile_genre WHERE account_id = v_acct AND profile_id = p_profile_id;
-    DELETE FROM profile_tag   WHERE account_id = v_acct AND profile_id = p_profile_id;
+    DELETE FROM profile_genre WHERE account_id = p_account_id AND profile_id = p_profile_id;
+    DELETE FROM profile_tag   WHERE account_id = p_account_id AND profile_id = p_profile_id;
     INSERT INTO profile_genre (account_id, profile_id, genre_id)
-        SELECT v_acct, p_profile_id, genre_id FROM genre WHERE FIND_IN_SET(genre_id, p_genre_csv) > 0;
+        SELECT p_account_id, p_profile_id, genre_id FROM genre WHERE FIND_IN_SET(genre_id, p_genre_csv) > 0;
     INSERT INTO profile_tag (account_id, profile_id, tag_id)
-        SELECT v_acct, p_profile_id, tag_id FROM tag WHERE FIND_IN_SET(tag_id, p_tag_csv) > 0;
+        SELECT p_account_id, p_profile_id, tag_id FROM tag WHERE FIND_IN_SET(tag_id, p_tag_csv) > 0;
 END //
 
-CREATE PROCEDURE sp_recommend(IN p_profile_id INT)
+CREATE PROCEDURE sp_recommend(IN p_account_id INT, IN p_profile_id INT)
 BEGIN
-    DECLARE v_acct INT;
-    SELECT account_id INTO v_acct FROM profile WHERE profile_id = p_profile_id LIMIT 1;
     SELECT movie_id, title, genres, avg_score, rating_count
     FROM (
         SELECT m.movie_id, m.title,
@@ -296,15 +278,15 @@ BEGIN
                (SELECT COUNT(*) FROM rating r WHERE r.movie_id = m.movie_id) AS rating_count,
                ( (SELECT COUNT(*) FROM movie_genre mg
                     JOIN profile_genre pg ON pg.genre_id = mg.genre_id
-                     AND pg.account_id = v_acct AND pg.profile_id = p_profile_id
+                     AND pg.account_id = p_account_id AND pg.profile_id = p_profile_id
                    WHERE mg.movie_id = m.movie_id) * 2
                + (SELECT COUNT(*) FROM movie_tag mt
                     JOIN profile_tag pt ON pt.tag_id = mt.tag_id
-                     AND pt.account_id = v_acct AND pt.profile_id = p_profile_id
+                     AND pt.account_id = p_account_id AND pt.profile_id = p_profile_id
                    WHERE mt.movie_id = m.movie_id) ) AS match_score
         FROM movie m
         WHERE NOT EXISTS (SELECT 1 FROM watch_history w
-                           WHERE w.account_id = v_acct AND w.profile_id = p_profile_id
+                           WHERE w.account_id = p_account_id AND w.profile_id = p_profile_id
                              AND w.movie_id = m.movie_id)
     ) x
     ORDER BY match_score DESC, COALESCE(avg_score, 0) DESC
