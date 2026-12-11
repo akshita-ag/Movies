@@ -39,9 +39,6 @@ def friendly(e):
 
 def call_proc(name, *args):
     """Call a stored procedure; returns a list of result sets (each a list of dicts)."""
-    if config.USE_MOCK:
-        from . import mock_db
-        return mock_db.dispatch(name, args)
     import mysql.connector
     try:
         conn = _get_pool().get_connection()

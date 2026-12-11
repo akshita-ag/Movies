@@ -4,7 +4,7 @@
   <form method="post">
     <label for="u">Username</label><input id="u" name="username" required maxlength="50">
     <label for="e">Email</label><input id="e" name="email" type="email" required>
-    <label for="p">Password (6+ characters)</label><input id="p" name="password" type="password" required minlength="6">
+    <label for="p">Password (Minimum Of 7 characters)</label><input id="p" name="password" type="password" required minlength="6">
     <label for="s">Plan</label>
     <select id="s" name="subscription_id" required>
       {% for s in subscriptions %}<option value="{{ s.subscription_id }}">{{ s.plan_name }} · ${{ s.monthly_price }}/month</option>{% endfor %}

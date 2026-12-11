@@ -1,2 +1,5 @@
 Flask>=3.0
 mysql-connector-python>=8.4
+kagglehub>=0.3
+Faker>=30.0
+pandas>=2.0
