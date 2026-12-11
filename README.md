@@ -41,6 +41,8 @@ Unzip or clone the project to any folder you can write to. This guide calls it `
 ```
 Movies/
 ├── requirements.txt        # all Python packages (web app + data loader)
+├── run.py                  # starts the web app (run it from this folder)
+├── config.py               # database settings (read from environment variables)
 ├── README.md
 ├── sql/
 │   ├── create.sql          # database + 14 tables
@@ -50,8 +52,6 @@ Movies/
 ├── data_loading/
 │   └── ETL.py              # loads MovieLens/TMDB/Faker data
 └── frontend/
-    ├── run.py              # starts the web app
-    ├── config.py           # database settings (read from environment variables)
     ├── PROCEDURES.md       # contract between the app and the stored procedures
     └── app/
         ├── __init__.py
@@ -63,7 +63,7 @@ Movies/
         └── static/css/
 ```
 
-`run.py` and `config.py` must sit next to the `app/` folder, because the app imports them from there.
+`run.py` and `config.py` sit in the project root, next to `frontend/`. Run the app from the root.
 
 ## 4. Install the Python packages
 
@@ -147,12 +147,11 @@ mysqldump -u root -p --routines --triggers --events --databases movie_db > cinel
 | `DB_NAME` | `movie_db` | Database name |
 | `SECRET_KEY` | `dev-change-me` | Flask session key; set a random value |
 
-Start the app from the `frontend/` folder.
+Start the app from the project root (the folder with `run.py`).
 
 macOS / Linux:
 
 ```bash
-cd frontend
 export DB_USER=root DB_PASSWORD='your-mysql-password' DB_NAME=movie_db SECRET_KEY='any-random-string'
 python run.py
 ```
@@ -160,7 +159,6 @@ python run.py
 Windows PowerShell:
 
 ```powershell
-cd frontend
 $env:DB_USER="root"; $env:DB_PASSWORD="your-mysql-password"
 $env:DB_NAME="movie_db"; $env:SECRET_KEY="any-random-string"
 python run.py
