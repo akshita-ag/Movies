@@ -186,6 +186,11 @@ while len(account_rows) < 210:
     used_emails.add(email)
     account_rows.append((uname, email, fake.password(length=12), random.choice(sub_ids)))
 
+
+cursor.execute(
+    "INSERT IGNORE INTO account (username, email, password, subscription_id, role) VALUES (%s, %s, %s, %s, %s)",
+    ('admin', 'admin@gmail.com', 'password123', sub_ids[-1], 'admin')
+)
 cursor.executemany(
     "INSERT IGNORE INTO account (username, email, password, subscription_id) VALUES (%s, %s, %s, %s)",
     account_rows
@@ -209,6 +214,7 @@ for acc_id in account_ids:
         used_pnames.add(pname)
         profile_rows.append((acc_id, global_profile_id, pname))
         global_profile_id += 1
+
 
 cursor.executemany(
     "INSERT IGNORE INTO profile (account_id, profile_id, profile_name) VALUES (%s, %s, %s)",
@@ -280,6 +286,8 @@ cursor.executemany(
     rating_rows
 )
 conn.commit()
+
+
 
 # Table count validation 
 

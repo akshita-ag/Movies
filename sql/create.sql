@@ -55,8 +55,6 @@ CREATE TABLE account (
         ON UPDATE CASCADE ON DELETE RESTRICT
 );
 
-INSERT INTO account (username, email, password, subscription_id, role)
-VALUES ('admin', 'admin@gmail.com', 'password123', 3, 'admin');
 
 CREATE TABLE profile (
     account_id INT NOT NULL,

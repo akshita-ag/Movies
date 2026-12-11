@@ -70,13 +70,8 @@ Movies/
 From the project root (the folder with `requirements.txt`):
 
 ```bash
-python -m venv venv
 
-# activate the virtual environment
-source venv/bin/activate          # macOS / Linux
-venv\Scripts\activate             # Windows (Command Prompt or PowerShell)
-
-pip install -r requirements.txt      # installs everything: Flask, mysql-connector-python, pandas, kagglehub, Faker
+pip3 install -r requirements.txt      # installs everything: Flask, mysql-connector-python, pandas, kagglehub, Faker
 ```
 
 ## 5. Create the database
@@ -93,14 +88,6 @@ mysql -u root -p movie_db < sql/events.sql
 Notes:
 
 - `create.sql` creates the `movie_db` database. `procedures.sql` starts with `USE movie_db;`. `triggers.sql` and `events.sql` have no `USE` line, so pass `movie_db` on the command line as shown (or add `USE movie_db;` at the top when running them in Workbench).
-- Events only run while the scheduler is on. Check it and enable it if needed (requires a privileged user):
-
-```sql
-SHOW VARIABLES LIKE 'event_scheduler';
-SET GLOBAL event_scheduler = ON;
-```
-
-To keep it on after a server restart, add `event_scheduler=ON` under `[mysqld]` in `my.cnf` / `my.ini`.
 
 ## 6. Load the data
 
@@ -153,7 +140,7 @@ macOS / Linux:
 
 ```bash
 export DB_USER=root DB_PASSWORD='your-mysql-password' DB_NAME=movie_db SECRET_KEY='any-random-string'
-python run.py
+python3 run.py
 ```
 
 Windows PowerShell:
