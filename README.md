@@ -174,3 +174,13 @@ Open **http://127.0.0.1:5000** in your browser.
 | Event tables stay empty | The event scheduler is off, or the event has not reached its first run time. See section 5. |
 | `ModuleNotFoundError` | The virtual environment is not active, or `pip install` was skipped. |
 | ETL cannot download datasets | Check your internet connection. If Kaggle asks for credentials, create a Kaggle account and follow https://www.kaggle.com/docs/api |
+
+
+## 10. Ways to log in
+
+You can either create a new account or use one of the pre-existing accounts below.
+
+| Username | Password | Role |
+|---|---|---|
+| butlersabrina | _^4Wl0Ah()dc | User |
+| admin | password123 | Admin |
