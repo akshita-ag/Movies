@@ -47,6 +47,7 @@ CREATE TABLE account (
     email VARCHAR(128) NOT NULL UNIQUE,
     password VARCHAR(256) NOT NULL,
     subscription_id INT NOT NULL,
+    role varchar(20) NOT NULL DEFAULT 'user',
     CONSTRAINT account_sub_fk FOREIGN KEY (subscription_id)
         REFERENCES subscription(subscription_id)
         ON UPDATE CASCADE ON DELETE RESTRICT
