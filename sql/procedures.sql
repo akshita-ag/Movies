@@ -448,7 +448,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM account WHERE account_id = p_aid AND role = 'admin') THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Admin accounts can''t be deleted here.';
     END IF;
-    DELETE FROM account WHERE account_id = p_aid;   -- profiles, ratings, history cascade
+    DELETE FROM account WHERE account_id = p_aid;   
 END //
 
 CREATE PROCEDURE sp_report_popularity()
