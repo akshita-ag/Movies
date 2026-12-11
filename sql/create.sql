@@ -1,6 +1,8 @@
 create database if not exists movie_db;
 use movie_db;
 
+-- drop database movie_db;
+
 CREATE TABLE subscription (
     subscription_id INT AUTO_INCREMENT PRIMARY KEY,
     plan_name VARCHAR(64) NOT NULL UNIQUE,
@@ -52,6 +54,9 @@ CREATE TABLE account (
         REFERENCES subscription(subscription_id)
         ON UPDATE CASCADE ON DELETE RESTRICT
 );
+
+INSERT INTO account (username, email, password, subscription_id, role)
+VALUES ('admin', 'admin@gmail.com', 'password123', 3, 'admin');
 
 CREATE TABLE profile (
     account_id INT NOT NULL,
