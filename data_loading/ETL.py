@@ -12,9 +12,8 @@ fake = Faker()
 Faker.seed(42)
 random.seed(42)
 
-# ==============================================================================
-# 1. Download & Prepare Kaggle Datasets
-# ==============================================================================
+# Creation and prepration of dataset
+
 path_movielens = kagglehub.dataset_download("grouplens/movielens-latest-small")
 print("MovieLens path:", path_movielens)
 
@@ -121,9 +120,6 @@ except mysql.connector.Error as err:
 
 cursor = conn.cursor()
 
-# ==============================================================================
-# PHASE 1: Seed Independent Strong Entities
-# ==============================================================================
 cursor.executemany(
     "INSERT IGNORE INTO subscription (plan_name, monthly_price) VALUES (%s, %s)",
     [('Basic', 8.99), ('Standard', 13.99), ('Premium', 17.99)]
@@ -171,9 +167,8 @@ cursor.executemany(
 )
 conn.commit()
 
-# ==============================================================================
-# PHASE 2: Generate & Load Accounts + Weak Entity Profiles (~500 Profiles)
-# ==============================================================================
+# Generation of data
+
 cursor.execute("DELETE FROM account")
 conn.commit()
 
@@ -221,9 +216,8 @@ cursor.executemany(
 )
 conn.commit()
 
-# ==============================================================================
-# PHASE 3: Load Bridge Tables & User Activity (Ratings + Watch History)
-# ==============================================================================
+# Loading data 
+
 mg_pairs = {(int(r['movieId']), genre_map[g]) for _, r in selected_movies_df.iterrows() for g in r['parsed_genres']}
 cursor.executemany("INSERT IGNORE INTO movie_genre (movie_id, genre_id) VALUES (%s, %s)", list(mg_pairs))
 
@@ -287,9 +281,8 @@ cursor.executemany(
 )
 conn.commit()
 
-# ==============================================================================
-# 4. Print Final Row Counts
-# ==============================================================================
+# Table count validation 
+
 print("\n--- Final Row Counts ---")
 for tbl in [
     "subscription", "genre", "tag", "movie", "person",
