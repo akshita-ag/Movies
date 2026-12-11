@@ -51,8 +51,7 @@ Movies/
 │   └── events.sql          # scheduled events + snapshot/report tables
 ├── data_loading/
 │   └── ETL.py              # loads MovieLens/TMDB/Faker data
-└── frontend/
-    ├── PROCEDURES.md       # contract between the app and the stored procedures
+└── frontend/       
     └── app/
         ├── __init__.py
         ├── db.py           # the only module that talks to MySQL
